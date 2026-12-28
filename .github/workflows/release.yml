@@ -17,9 +17,27 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
-      - uses: mlugg/setup-zig@v1
-        with:
-          version: 0.17.1
+      - name: Install Zig
+        shell: bash
+        run: |
+          case "${{ runner.os }}" in
+            Linux)    os=linux ;;
+            macOS)    os=macos ;;
+            Windows)  os=windows ;;
+          esac
+          case "$(uname -m)" in
+            x86_64|amd64)  arch=x86_64 ;;
+            aarch64|arm64) arch=aarch64 ;;
+          esac
+          if [ "$os" = "windows" ]; then
+            curl -sL "https://ziglang.org/download/0.17.1/zig-${os}-${arch}-0.17.1.zip" -o zig.zip
+            tar -xf zig.zip
+          else
+            curl -sL "https://ziglang.org/download/0.17.1/zig-${os}-${arch}-0.17.1.tar.xz" -o zig.tar.xz
+            tar -xf zig.tar.xz
+          fi
+          echo "$PWD/zig-${os}-${arch}-0.17.1" >> $GITHUB_PATH
+          zig version
       - name: Build
         run: zig build examples -Doptimize=ReleaseSafe --summary all
 
