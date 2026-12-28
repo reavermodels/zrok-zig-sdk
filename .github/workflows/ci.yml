@@ -14,9 +14,10 @@ jobs:
       - name: Install Zig
         shell: bash
         run: |
-          curl -sL "https://ziglang.org/download/0.17.1/zig-linux-x86_64-0.17.1.tar.xz" -o zig.tar.xz
+          curl -fsSL "https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz" -o zig.tar.xz
           tar -xf zig.tar.xz
-          echo "$PWD/zig-linux-x86_64-0.17.1" >> $GITHUB_PATH
+          echo "$PWD/zig-x86_64-linux-0.17.1" >> $GITHUB_PATH
+          ./zig-x86_64-linux-0.17.1/zig version
       - name: Check formatting
         run: zig fmt --check .
 
@@ -42,14 +43,18 @@ jobs:
             aarch64|arm64) arch=aarch64 ;;
           esac
           if [ "$os" = "windows" ]; then
-            curl -sL "https://ziglang.org/download/0.17.1/zig-${os}-${arch}-0.17.1.zip" -o zig.zip
-            tar -xf zig.zip
+            curl -fsSL "https://ziglang.org/download/0.17.1/zig-${arch}-${os}-0.17.1.zip" -o zig.zip
+            7z x -y zig.zip > /dev/null
           else
-            curl -sL "https://ziglang.org/download/0.17.1/zig-${os}-${arch}-0.17.1.tar.xz" -o zig.tar.xz
+            curl -fsSL "https://ziglang.org/download/0.17.1/zig-${arch}-${os}-0.17.1.tar.xz" -o zig.tar.xz
             tar -xf zig.tar.xz
           fi
-          echo "$PWD/zig-${os}-${arch}-0.17.1" >> $GITHUB_PATH
-          zig version
+          if [ "$os" = "windows" ]; then
+            echo "$(cygpath -w "$PWD/zig-${arch}-${os}-0.17.1")" >> $GITHUB_PATH
+          else
+            echo "$PWD/zig-${arch}-${os}-0.17.1" >> $GITHUB_PATH
+          fi
+          ./zig-${arch}-${os}-0.17.1/zig version
       - name: Run tests
         run: zig build test --summary all
       - name: Build examples
