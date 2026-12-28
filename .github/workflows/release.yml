@@ -1,0 +1,51 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  examples:
+    name: Build examples (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: mlugg/setup-zig@v1
+        with:
+          version: 0.17.1
+      - name: Build
+        run: zig build examples -Doptimize=ReleaseSafe --summary all
+
+  release:
+    name: Publish release
+    needs: [examples]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compute source checksum
+        run: |
+          git archive --format=tar.gz --prefix=zrok-zig-${GITHUB_REF_NAME}/ ${GITHUB_REF_NAME} -o source.tar.gz
+          sha256sum source.tar.gz > checksums-sha256.txt
+          cat checksums-sha256.txt
+      - name: Create release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: |
+            source.tar.gz
+            checksums-sha256.txt
+          fail_on_unmatched_files: true
+          generate_release_notes: true
+          body: |
+            `zrok-zig` SDK for the zrok controller `api/v2` REST API.
+
+            Consume it with `zig fetch --save=zrok
+            https://github.com/reavermodels/zrok-zig-sdk/archive/${GITHUB_REF_NAME}.tar.gz`.
+            See the [changelog](https://github.com/reavermodels/zrok-zig-sdk/blob/main/CHANGELOG.md)
+            and the [README](https://github.com/reavermodels/zrok-zig-sdk#readme) for details.
